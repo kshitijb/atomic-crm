@@ -179,6 +179,7 @@ export const englishCrmMessages = {
         before_this_week: "Before this week",
         managed_by_me: "Managed by me",
         search: "Search name, company...",
+        select_tags: "Select tags",
         this_week: "This week",
         today: "Today",
         tags: "Tags",
