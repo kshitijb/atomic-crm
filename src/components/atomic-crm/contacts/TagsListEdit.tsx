@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import {
   useGetMany,
   useRecordContext,
@@ -8,6 +8,7 @@ import {
 } from "ra-core";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Popover,
   PopoverContent,
@@ -23,6 +24,7 @@ export const TagsListEdit = () => {
   const record = useRecordContext<Contact>();
   const [open, setOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
   const translate = useTranslate();
 
   const { data: tags } = useGetMany<Tag>(
@@ -32,16 +34,37 @@ export const TagsListEdit = () => {
   );
   const [update] = useUpdate<Contact>();
 
-  const handleTagAdd = (id: number) => {
-    if (!record) {
-      throw new Error("No contact record found");
-    }
-    const tags = [...(record.tags ?? []), id];
-    update("contacts", {
-      id: record.id,
-      data: { tags },
-      previousData: record,
-    });
+  const toggleTag = (tag: Tag) => {
+    setSelectedTags((previous) =>
+      previous.some((selected) => selected.id === tag.id)
+        ? previous.filter((selected) => selected.id !== tag.id)
+        : [...previous, tag],
+    );
+  };
+
+  const applySelectedTags = async () => {
+    if (!record || !selectedTags.length) return;
+    await update(
+      "contacts",
+      {
+        id: record.id,
+        data: {
+          tags: [
+            ...new Set([
+              ...(record.tags ?? []),
+              ...selectedTags.map((tag) => tag.id),
+            ]),
+          ],
+        },
+        previousData: record,
+      },
+      {
+        onSuccess: () => {
+          setSelectedTags([]);
+          setPickerOpen(false);
+        },
+      },
+    );
   };
 
   const handleTagDelete = async (id: Identifier) => {
@@ -71,21 +94,15 @@ export const TagsListEdit = () => {
         throw new Error("No contact record found");
       }
 
-      await update(
-        "contacts",
-        {
-          id: record.id,
-          data: { tags: [...(record.tags ?? []), tag.id] },
-          previousData: record,
-        },
-        {
-          onSuccess: () => {
-            setOpen(false);
-          },
-        },
+      setSelectedTags((previous) =>
+        previous.some((selected) => selected.id === tag.id)
+          ? previous
+          : [...previous, tag],
       );
+      setOpen(false);
+      setPickerOpen(true);
     },
-    [update, record],
+    [record],
   );
 
   if (!record) return null;
@@ -117,12 +134,45 @@ export const TagsListEdit = () => {
             {pickerOpen && (
               <TagPicker
                 excludedIds={record.tags}
-                onSelect={(tag) => {
-                  handleTagAdd(tag.id);
-                  setPickerOpen(false);
-                }}
+                selectedTagIds={selectedTags.map((tag) => tag.id)}
+                onSelect={toggleTag}
                 onCreate={openTagCreateDialog}
               />
+            )}
+            {selectedTags.length > 0 && (
+              <div className="border-t p-2">
+                <div className="flex flex-wrap gap-1 mb-2">
+                  {selectedTags.map((tag) => (
+                    <Badge
+                      key={tag.id}
+                      className="text-black font-normal gap-1"
+                      style={{ backgroundColor: tag.color }}
+                    >
+                      {tag.name}
+                      <button
+                        type="button"
+                        aria-label={translate(
+                          "resources.contacts.bulk_tag.remove",
+                          { name: tag.name },
+                        )}
+                        onClick={() => toggleTag(tag)}
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => void applySelectedTags()}
+                >
+                  {translate("resources.contacts.bulk_tag.apply", {
+                    count: selectedTags.length,
+                  })}
+                </Button>
+              </div>
             )}
           </PopoverContent>
         </Popover>

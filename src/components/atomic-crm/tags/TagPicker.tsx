@@ -19,7 +19,7 @@ type TagPickerProps = {
   selectedTagIds?: number[];
   disabled?: boolean;
   onSelect(tag: Tag): void;
-  onCreate(): void;
+  onCreate?(): void;
 };
 
 export function TagPicker({
@@ -190,18 +190,20 @@ export function TagPicker({
           )}
         </Button>
       )}
-      <div className="border-t p-2">
-        <Button
-          type="button"
-          variant="ghost"
-          className="w-full justify-start"
-          disabled={disabled}
-          onClick={onCreate}
-        >
-          <Plus />
-          {translate("resources.tags.action.create")}
-        </Button>
-      </div>
+      {onCreate && (
+        <div className="border-t p-2">
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-full justify-start"
+            disabled={disabled}
+            onClick={onCreate}
+          >
+            <Plus />
+            {translate("resources.tags.action.create")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

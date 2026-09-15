@@ -146,7 +146,8 @@ it("keeps Add tag available on a contact with no assigned tags", async () => {
   await page.getByRole("button", { name: "Add tag" }).click();
   await expect.element(page.getByRole("combobox")).toHaveFocus();
   await page.getByRole("combobox").fill("204");
-  await page.getByRole("option", { name: "Tag 204", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Tag 204", exact: true }).click();
+  await page.getByRole("button", { name: "Apply tags (1)" }).click();
   await expect.poll(() => update.mock.calls.length).toBe(1);
   expect(update).toHaveBeenCalledWith(
     "contacts",
@@ -175,6 +176,7 @@ it("creates, assigns, and unlinks a tag through the contact picker", async () =>
   await page.getByRole("button", { name: "Create new tag" }).click();
   await page.getByRole("textbox", { name: "Tag name" }).fill("New customer");
   await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Apply tags (1)" }).click();
   await expect
     .element(page.getByText("New customer", { exact: true }))
     .toBeVisible();

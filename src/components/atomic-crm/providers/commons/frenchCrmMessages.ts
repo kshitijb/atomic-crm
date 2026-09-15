@@ -192,6 +192,7 @@ export const frenchCrmMessages = {
         before_this_week: "Avant cette semaine",
         managed_by_me: "Géré par moi",
         search: "Rechercher nom, entreprise...",
+        select_tags: "Sélectionner des étiquettes",
         this_week: "Cette semaine",
         today: "Aujourd'hui",
         tags: "Étiquettes",
