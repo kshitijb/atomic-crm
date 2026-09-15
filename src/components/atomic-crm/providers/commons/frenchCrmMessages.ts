@@ -169,6 +169,18 @@ export const frenchCrmMessages = {
         success_multiple:
           "Étiquettes ajoutées à %{smart_count} contact |||| Étiquettes ajoutées à %{smart_count} contacts",
       },
+      bulk_company: {
+        action: "Ajouter une entreprise",
+        apply: "Ajouter l'entreprise",
+        company: "Entreprise",
+        description:
+          "Sélectionnez une entreprise à ajouter à tous les contacts sélectionnés. Les entreprises existantes seront conservées.",
+        error: "Impossible d'ajouter l'entreprise aux contacts",
+        noop: "Les contacts sélectionnés ont déjà cette entreprise",
+        success:
+          "Entreprise ajoutée à %{smart_count} contact |||| Entreprise ajoutée à %{smart_count} contacts",
+        title: "Ajouter une entreprise aux contacts",
+      },
       merge: {
         action: "Fusionner avec un autre contact",
         confirm: "Fusionner les contacts",

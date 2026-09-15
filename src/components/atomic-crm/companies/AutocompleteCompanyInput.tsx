@@ -8,7 +8,9 @@ export const AutocompleteCompanyInput = ({
   validate,
   label,
   modal,
-}: Pick<InputProps, "validate" | "label"> & Pick<PopoverProps, "modal">) => {
+  onChange,
+}: Pick<InputProps, "validate" | "label" | "onChange"> &
+  Pick<PopoverProps, "modal">) => {
   const [create] = useCreate();
   const { identity } = useGetIdentity();
   const notify = useNotify();
@@ -47,6 +49,7 @@ export const AutocompleteCompanyInput = ({
       createItemLabel="resources.companies.autocomplete.create_item"
       createLabel="resources.companies.autocomplete.create_label"
       validate={validate}
+      onChange={onChange}
       modal={modal ?? isMobile}
     />
   );

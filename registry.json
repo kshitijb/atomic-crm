@@ -750,6 +750,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/BulkCompanyButton.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/Avatar.tsx",
           "type": "registry:component"
         },

@@ -162,6 +162,18 @@ export const englishCrmMessages = {
         success_multiple:
           "Tags added to %{smart_count} contact |||| Tags added to %{smart_count} contacts",
       },
+      bulk_company: {
+        action: "Add company",
+        apply: "Add company",
+        company: "Company",
+        description:
+          "Select a company to add to all selected contacts. Existing companies will be kept.",
+        error: "Failed to add the company to contacts",
+        noop: "Selected contacts already have this company",
+        success:
+          "Company added to %{smart_count} contact |||| Company added to %{smart_count} contacts",
+        title: "Add company to contacts",
+      },
       merge: {
         action: "Merge with another contact",
         confirm: "Merge Contacts",

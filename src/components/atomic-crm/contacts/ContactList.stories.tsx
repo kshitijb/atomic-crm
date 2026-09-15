@@ -3,7 +3,12 @@ import { ResourceContextProvider } from "ra-core";
 
 import { ContactList } from "./ContactList";
 
-import { StoryWrapper, buildContact, buildSale } from "@/test/StoryWrapper";
+import {
+  StoryWrapper,
+  buildCompany,
+  buildContact,
+  buildSale,
+} from "@/test/StoryWrapper";
 
 const meta = {
   title: "Atomic CRM/Contacts/Contact List",
@@ -101,6 +106,44 @@ const dataForBulkAddTag = {
 
 export const BulkTagButton = () => (
   <StoryWrapper data={dataForBulkAddTag}>
+    <ResourceContextProvider value="contacts">
+      <ContactList />
+    </ResourceContextProvider>
+  </StoryWrapper>
+);
+
+const dataForBulkAddCompany = {
+  companies: [
+    buildCompany({ id: 1, name: "Acme" }),
+    buildCompany({ id: 2, name: "Globex" }),
+  ],
+  contacts: [
+    buildContact({
+      company_id: 1,
+      company_name: "Acme",
+      first_name: "Ada",
+      id: 1,
+      last_name: "Lovelace",
+    }),
+    buildContact({
+      first_name: "Grace",
+      id: 2,
+      last_name: "Hopper",
+    }),
+  ],
+  contact_companies: [
+    {
+      company_id: 1,
+      contact_id: 1,
+      end_date: null,
+      id: 1,
+      start_date: null,
+    },
+  ],
+};
+
+export const BulkCompanyButton = () => (
+  <StoryWrapper data={dataForBulkAddCompany}>
     <ResourceContextProvider value="contacts">
       <ContactList />
     </ResourceContextProvider>

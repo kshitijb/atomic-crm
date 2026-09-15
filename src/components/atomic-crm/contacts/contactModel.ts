@@ -1,5 +1,6 @@
 import { Mars, NonBinary, Venus } from "lucide-react";
 
+import type { Identifier } from "ra-core";
 import type { Company, Contact, ContactCompany, ContactGender } from "../types";
 
 export const defaultEmailJsonb = [{ email: null, type: null }];
@@ -46,6 +47,44 @@ export const normalizeContactCompanyAffiliations = (
         end_date: null,
       } satisfies ContactCompany,
     ],
+  };
+};
+
+/**
+ * Adds a company without removing any existing company affiliations.
+ *
+ * The primary company remains unchanged when one already exists. Contacts
+ * without a primary company get the new company as their primary affiliation.
+ */
+export const addCompanyAffiliation = (
+  contact: Contact,
+  companyId: Identifier,
+): Contact | null => {
+  const normalizedContact = normalizeContactCompanyAffiliations(contact);
+  const affiliations = normalizedContact.company_affiliations ?? [];
+
+  if (
+    affiliations.some((affiliation) => affiliation.company_id === companyId)
+  ) {
+    return null;
+  }
+
+  const newAffiliation: ContactCompany = {
+    id: `bulk-company-${contact.id}-${companyId}`,
+    contact_id: contact.id,
+    company_id: companyId,
+    start_date: null,
+    end_date: null,
+  };
+
+  const hasPrimaryCompany = normalizedContact.company_id != null;
+
+  return {
+    ...normalizedContact,
+    company_id: hasPrimaryCompany ? normalizedContact.company_id : companyId,
+    company_affiliations: hasPrimaryCompany
+      ? [...affiliations, newAffiliation]
+      : [newAffiliation, ...affiliations],
   };
 };
 

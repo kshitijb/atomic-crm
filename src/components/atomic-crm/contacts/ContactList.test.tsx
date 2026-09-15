@@ -7,6 +7,7 @@ import {
   DesktopSuccess,
   DesktopLoading,
   DesktopError,
+  BulkCompanyButton,
   BulkTagButton,
   NonAdminAccountManagerFilter,
 } from "./ContactList.stories";
@@ -73,6 +74,38 @@ describe("ContactList", () => {
     await expect
       .element(screen.getByRole("button", { name: /^tag$/i }))
       .toBeVisible();
+  });
+
+  it("adds a company to selected contacts without removing existing companies", async () => {
+    const screen = await render(<BulkCompanyButton />);
+
+    await expect
+      .poll(() => getSelectionCheckboxes(screen.container).length)
+      .toBe(2);
+
+    const checkboxes = getSelectionCheckboxes(screen.container);
+    await checkboxes[0].click();
+    await checkboxes[1].click();
+
+    await screen
+      .getByRole("button", { name: /add company/i })
+      .first()
+      .click();
+
+    const companyInput = screen.getByRole("combobox");
+    await companyInput.click();
+    await expect.element(screen.getByText("Globex")).toBeVisible();
+    await screen.getByText("Globex").click();
+    await screen.getByRole("button", { name: /^Add company$/ }).click();
+
+    await expect
+      .element(screen.getByText("Company added to 2 contacts"))
+      .toBeInTheDocument();
+
+    await expect
+      .poll(() => screen.getByText("Globex").all().length)
+      .toBeGreaterThanOrEqual(2);
+    await expect.element(screen.getByText("Acme")).toBeVisible();
   });
 
   it("adds an existing tag to selected contacts without duplicating it", async () => {
