@@ -60,6 +60,23 @@ export const frenchCrmMessages = {
         create_item: "Créer %{item}",
         create_label: "Commencez à taper pour créer une nouvelle entreprise",
       },
+      merge: {
+        action: "Fusionner avec une autre entreprise",
+        confirm: "Fusionner les entreprises",
+        current_company: "Entreprise actuelle (sera supprimée)",
+        description: "Fusionnez cette entreprise avec une autre.",
+        error: "Échec de la fusion des entreprises",
+        merging: "Fusion...",
+        no_additional_data: "Aucune donnée supplémentaire à fusionner",
+        select_target:
+          "Veuillez sélectionner une entreprise avec laquelle fusionner",
+        success: "Entreprises fusionnées avec succès",
+        target_company: "Entreprise cible (sera conservée)",
+        warning_description:
+          "Toutes les relations et données seront transférées vers l'entreprise cible. Cette action ne peut pas être annulée.",
+        warning_title: "Avertissement : opération destructrice",
+        what_will_be_merged: "Ce qui sera fusionné :",
+      },
     },
     contacts: {
       name: "Contact |||| Contacts",

@@ -37,6 +37,28 @@ export interface ContactsTable {
   linkedin_url: string | null;
 }
 
+export interface CompaniesTable {
+  id: Generated<number>;
+  created_at: Date;
+  name: string;
+  sector: string | null;
+  size: number | null;
+  linkedin_url: string | null;
+  website: string | null;
+  phone_number: string | null;
+  address: string | null;
+  zipcode: string | null;
+  city: string | null;
+  state_abbr: string | null;
+  sales_id: number | null;
+  context_links: unknown | null;
+  country: string | null;
+  description: string | null;
+  revenue: string | null;
+  tax_identifier: string | null;
+  logo: unknown | null;
+}
+
 interface TasksTable {
   id: Generated<number>;
   contact_id: number;
@@ -83,6 +105,7 @@ interface DealsTable {
 }
 
 interface Database {
+  companies: CompaniesTable;
   contacts: ContactsTable;
   tasks: TasksTable;
   contact_notes: ContactNotesTable;

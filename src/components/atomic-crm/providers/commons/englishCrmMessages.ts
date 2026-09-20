@@ -57,6 +57,22 @@ export const englishCrmMessages = {
         create_item: "Create %{item}",
         create_label: "Start typing to create a new company",
       },
+      merge: {
+        action: "Merge with another company",
+        confirm: "Merge Companies",
+        current_company: "Current Company (will be deleted)",
+        description: "Merge this company with another one.",
+        error: "Failed to merge companies",
+        merging: "Merging...",
+        no_additional_data: "No additional data to merge",
+        select_target: "Please select a company to merge with",
+        success: "Companies merged successfully",
+        target_company: "Target Company (will be kept)",
+        warning_description:
+          "All relationships and data will be transferred to the target company. This action cannot be undone.",
+        warning_title: "Warning: Destructive Operation",
+        what_will_be_merged: "What will be merged:",
+      },
     },
     contacts: {
       name: "Contact |||| Contacts",

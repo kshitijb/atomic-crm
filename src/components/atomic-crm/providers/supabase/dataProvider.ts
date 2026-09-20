@@ -306,6 +306,22 @@ const getDataProviderWithCustomMethods = () => {
 
       return data;
     },
+    async mergeCompanies(sourceId: Identifier, targetId: Identifier) {
+      const { data, error } = await getSupabaseClient().functions.invoke(
+        "merge_companies",
+        {
+          method: "POST",
+          body: { loserId: sourceId, winnerId: targetId },
+        },
+      );
+
+      if (error) {
+        console.error("merge_companies.error", error);
+        throw new Error("Failed to merge companies");
+      }
+
+      return data;
+    },
     async getConfiguration(): Promise<ConfigurationContextValue> {
       const { data } = await baseDataProvider.getOne("configuration", {
         id: 1,

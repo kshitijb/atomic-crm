@@ -450,6 +450,94 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION "public"."merge_companies"("loser_id" bigint, "winner_id" bigint) RETURNS bigint
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  winner_company companies%ROWTYPE;
+  loser_company companies%ROWTYPE;
+  affiliation_record RECORD;
+  winner_affiliation_id bigint;
+  merged_context_links jsonb;
+BEGIN
+  IF loser_id = winner_id THEN
+    RAISE EXCEPTION 'A company cannot be merged with itself';
+  END IF;
+
+  SELECT * INTO winner_company FROM companies WHERE id = winner_id;
+  SELECT * INTO loser_company FROM companies WHERE id = loser_id;
+
+  IF winner_company IS NULL OR loser_company IS NULL THEN
+    RAISE EXCEPTION 'Company not found';
+  END IF;
+
+  -- Move primary company relationships first.
+  UPDATE contacts SET company_id = winner_id WHERE company_id = loser_id;
+
+  -- Move secondary affiliations, removing duplicates for contacts already
+  -- affiliated with the winner.
+  FOR affiliation_record IN
+    SELECT id, contact_id
+    FROM contact_companies
+    WHERE company_id = loser_id
+  LOOP
+    SELECT id INTO winner_affiliation_id
+    FROM contact_companies
+    WHERE contact_id = affiliation_record.contact_id
+      AND company_id = winner_id;
+
+    IF winner_affiliation_id IS NULL THEN
+      UPDATE contact_companies
+      SET company_id = winner_id
+      WHERE id = affiliation_record.id;
+    ELSE
+      DELETE FROM contact_companies WHERE id = affiliation_record.id;
+    END IF;
+
+    winner_affiliation_id := NULL;
+  END LOOP;
+
+  UPDATE deals SET company_id = winner_id WHERE company_id = loser_id;
+
+  merged_context_links := (
+    SELECT jsonb_agg(value)
+    FROM (
+      SELECT DISTINCT value
+      FROM jsonb_array_elements(
+        COALESCE(winner_company.context_links::jsonb, '[]'::jsonb) ||
+        COALESCE(loser_company.context_links::jsonb, '[]'::jsonb)
+      )
+    ) links
+  );
+
+  -- Keep the winner's values and fill missing fields from the loser.
+  UPDATE companies SET
+    sector = COALESCE(winner_company.sector, loser_company.sector),
+    size = COALESCE(winner_company.size, loser_company.size),
+    linkedin_url = COALESCE(winner_company.linkedin_url, loser_company.linkedin_url),
+    website = COALESCE(winner_company.website, loser_company.website),
+    phone_number = COALESCE(winner_company.phone_number, loser_company.phone_number),
+    address = COALESCE(winner_company.address, loser_company.address),
+    zipcode = COALESCE(winner_company.zipcode, loser_company.zipcode),
+    city = COALESCE(winner_company.city, loser_company.city),
+    state_abbr = COALESCE(winner_company.state_abbr, loser_company.state_abbr),
+    country = COALESCE(winner_company.country, loser_company.country),
+    description = COALESCE(winner_company.description, loser_company.description),
+    revenue = COALESCE(winner_company.revenue, loser_company.revenue),
+    tax_identifier = COALESCE(winner_company.tax_identifier, loser_company.tax_identifier),
+    sales_id = COALESCE(winner_company.sales_id, loser_company.sales_id),
+    context_links = COALESCE(merged_context_links, '[]'::jsonb)::json,
+    logo = COALESCE(winner_company.logo, loser_company.logo),
+    created_at = LEAST(winner_company.created_at, loser_company.created_at)
+  WHERE id = winner_id;
+
+  DELETE FROM companies WHERE id = loser_id;
+
+  RETURN winner_id;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION "public"."lowercase_email_jsonb"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'

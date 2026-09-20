@@ -61,6 +61,10 @@ grant all on function public.merge_contacts(bigint, bigint) to anon;
 grant all on function public.merge_contacts(bigint, bigint) to authenticated;
 grant all on function public.merge_contacts(bigint, bigint) to service_role;
 
+grant all on function public.merge_companies(bigint, bigint) to anon;
+grant all on function public.merge_companies(bigint, bigint) to authenticated;
+grant all on function public.merge_companies(bigint, bigint) to service_role;
+
 grant all on function public.set_sales_id_default() to anon;
 grant all on function public.set_sales_id_default() to authenticated;
 grant all on function public.set_sales_id_default() to service_role;
