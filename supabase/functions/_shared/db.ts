@@ -92,7 +92,7 @@ interface DealsTable {
   name: string;
   company_id: number | null;
   contact_ids: number[];
-  category: string | null;
+  categories: string[] | null;
   stage: string;
   description: string | null;
   amount: number | null;

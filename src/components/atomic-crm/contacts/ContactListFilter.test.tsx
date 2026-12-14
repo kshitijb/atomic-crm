@@ -1,4 +1,4 @@
-import { getTagFilterValue, getTagIds } from "./ContactListFilter";
+import { getTagFilterValue, getTagIds } from "../tags/tagFilterValue";
 
 it("parses and serializes combined tag filters", () => {
   expect(getTagIds("{12,34,56}")).toEqual([12, 34, 56]);

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { TagForm } from "../tags/TagForm";
+import { getTagStyle } from "../tags/getTagStyle";
 import { useCreateTag } from "../tags/useCreateTag";
 import { TagPicker } from "../tags/TagPicker";
 import type { Contact, Tag } from "../types";
@@ -58,58 +59,73 @@ export function BulkTagButton() {
     }
   }, [closeDialog, open, selectedIds.length]);
 
-  const applyTagsToSelection = useCallback(async () => {
-    if (!selectedTags.length || isApplying) return;
-    const tagIds = selectedTags.map((tag) => tag.id);
-    const contactsToUpdate = selectedContacts.filter((contact) =>
-      tagIds.some((id) => !contact.tags?.includes(id)),
-    );
+  const commonTagIds =
+    selectedContacts[0]?.tags?.filter((id) =>
+      selectedContacts.every((contact) => contact.tags?.includes(id)),
+    ) ?? [];
+  const { data: commonTags = [] } = useGetMany<Tag>(
+    "tags",
+    { ids: commonTagIds },
+    { enabled: open && commonTagIds.length > 0 },
+  );
 
+  const updateContactTags = async (
+    contacts: Contact[],
+    getTags: (contact: Contact) => Contact["tags"],
+    message: string,
+  ) => {
+    if (isApplying) return;
     setIsApplying(true);
 
     try {
       await Promise.all(
-        contactsToUpdate.map((contact) =>
+        contacts.map((contact) =>
           update("contacts", {
             id: contact.id,
-            data: { tags: [...new Set([...(contact.tags ?? []), ...tagIds])] },
+            data: { tags: getTags(contact) },
             previousData: contact,
           }),
         ),
       );
 
-      notify(
-        contactsToUpdate.length > 0
-          ? selectedTags.length === 1
-            ? "resources.contacts.bulk_tag.success"
-            : "resources.contacts.bulk_tag.success_multiple"
-          : "resources.contacts.bulk_tag.noop",
-        {
-          messageArgs: { smart_count: contactsToUpdate.length },
-          type: "success",
-        },
-      );
+      notify(message, {
+        messageArgs: { smart_count: contacts.length },
+        type: "success",
+      });
       closeDialog();
       onUnselectItems();
       refresh();
     } catch (error) {
-      notify("resources.contacts.bulk_tag.error", {
-        type: "error",
-      });
+      notify("resources.contacts.bulk_tag.error", { type: "error" });
       console.error("Bulk tag failed:", error);
     } finally {
       setIsApplying(false);
     }
-  }, [
-    closeDialog,
-    update,
-    notify,
-    onUnselectItems,
-    refresh,
-    selectedContacts,
-    selectedTags,
-    isApplying,
-  ]);
+  };
+
+  const applyTagsToSelection = () => {
+    const tagIds = selectedTags.map((tag) => tag.id);
+    const contactsToUpdate = selectedContacts.filter((contact) =>
+      tagIds.some((id) => !contact.tags?.includes(id)),
+    );
+
+    return updateContactTags(
+      contactsToUpdate,
+      (contact) => [...new Set([...(contact.tags ?? []), ...tagIds])],
+      contactsToUpdate.length === 0
+        ? "resources.contacts.bulk_tag.noop"
+        : tagIds.length === 1
+          ? "resources.contacts.bulk_tag.success"
+          : "resources.contacts.bulk_tag.success_multiple",
+    );
+  };
+
+  const removeTagFromSelection = (tag: Tag) =>
+    updateContactTags(
+      selectedContacts,
+      (contact) => contact.tags.filter((id) => id !== tag.id),
+      "resources.contacts.bulk_tag.removed",
+    );
 
   const handleCreateTag = async (data: Pick<Tag, "name" | "color">) => {
     const tag = await createTag(data);
@@ -175,7 +191,7 @@ export function BulkTagButton() {
                     <Badge
                       key={tag.id}
                       className="text-black font-normal gap-1 whitespace-normal break-words"
-                      style={{ backgroundColor: tag.color }}
+                      style={getTagStyle(tag.color)}
                     >
                       {tag.name}
                       <button
@@ -193,13 +209,39 @@ export function BulkTagButton() {
                   ))}
                 </div>
               )}
+              {commonTags.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-sm text-muted-foreground">
+                    {translate("resources.contacts.bulk_tag.common")}
+                  </p>
+                  <div className="flex flex-wrap gap-2 max-h-24 overflow-y-auto">
+                    {commonTags.map((tag) => (
+                      <Badge
+                        key={tag.id}
+                        className="text-black font-normal gap-1 whitespace-normal break-words"
+                        style={getTagStyle(tag.color)}
+                      >
+                        {tag.name}
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          className="cursor-pointer"
+                          aria-label={translate(
+                            "resources.contacts.bulk_tag.remove_from_contacts",
+                            { name: tag.name },
+                          )}
+                          onClick={() => removeTagFromSelection(tag)}
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
               <TagPicker
                 disabled={isBusy}
-                excludedIds={selectedContacts[0]?.tags?.filter((id) =>
-                  selectedContacts.every((contact) =>
-                    contact.tags?.includes(id),
-                  ),
-                )}
+                excludedIds={commonTagIds}
                 selectedTagIds={selectedTags.map((tag) => tag.id)}
                 onSelect={toggleTag}
                 onCreate={() => setMode("create")}

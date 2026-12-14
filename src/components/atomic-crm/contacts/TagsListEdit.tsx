@@ -17,6 +17,7 @@ import {
 
 import { TagChip } from "../tags/TagChip";
 import { TagCreateModal } from "../tags/TagCreateModal";
+import { getTagStyle } from "../tags/getTagStyle";
 import { TagPicker } from "../tags/TagPicker";
 import type { Contact, Tag } from "../types";
 
@@ -117,15 +118,17 @@ export const TagsListEdit = () => {
 
       <div>
         <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 md:h-6 cursor-pointer"
-            >
-              <Plus className="w-4 h-4 md:w-3 md:h-3 mr-1" />
-              {translate("resources.tags.action.add")}
-            </Button>
+          <PopoverTrigger
+            render={
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 md:h-6 cursor-pointer"
+              />
+            }
+          >
+            <Plus className="w-4 h-4 md:w-3 md:h-3 mr-1" />
+            {translate("resources.tags.action.add")}
           </PopoverTrigger>
           <PopoverContent
             align="start"
@@ -146,7 +149,7 @@ export const TagsListEdit = () => {
                     <Badge
                       key={tag.id}
                       className="text-black font-normal gap-1"
-                      style={{ backgroundColor: tag.color }}
+                      style={getTagStyle(tag.color)}
                     >
                       {tag.name}
                       <button

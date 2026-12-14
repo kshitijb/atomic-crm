@@ -3,7 +3,50 @@ import { execa } from "execa";
 import fs from "node:fs";
 
 (async () => {
-  await loginToSupabase();
+  // Only log out if we logged in: keep an existing login (or SUPABASE_ACCESS_TOKEN) untouched
+  const shouldLogout = !(await isLoggedIn());
+  if (shouldLogout) {
+    for (const [signal, code] of [
+      ["SIGHUP", 129],
+      ["SIGINT", 130],
+      ["SIGQUIT", 131],
+      ["SIGTERM", 143],
+    ]) {
+      process.on(signal, () => logout().finally(() => process.exit(code)));
+    }
+    await execa("npx", ["supabase", "login"], { stdio: "inherit" });
+  }
+  try {
+    await initRemoteProject();
+  } finally {
+    if (shouldLogout) await logout();
+  }
+})();
+
+async function isLoggedIn() {
+  const { exitCode } = await execa(
+    "npx",
+    ["--yes", "supabase", "projects", "list"],
+    { stdout: "ignore", stderr: "ignore", reject: false },
+  );
+  return exitCode === 0;
+}
+
+let logoutPromise;
+function logout() {
+  logoutPromise ??= execa("npx", ["supabase", "logout", "--yes"], {
+    stdout: "ignore",
+    reject: false,
+  }).then(() => {
+    // eslint-disable-next-line no-console
+    console.log(
+      "The Supabase CLI login created a personal access token that never expires. Revoke it at https://supabase.com/dashboard/account/tokens",
+    );
+  });
+  return logoutPromise;
+}
+
+async function initRemoteProject() {
   const projectName = await input({
     message: "Enter the name of the project:",
     default: "Atomic CRM",
@@ -26,7 +69,7 @@ import fs from "node:fs";
   await waitForProjectToBeReady({ projectRef });
 
   // This also ensures the project is ready
-  const { publishableKey } = await fetchApiKeys({
+  const { publishableKey, hasDefaultSecretKey } = await fetchApiKeys({
     projectRef,
   });
 
@@ -48,10 +91,18 @@ import fs from "node:fs";
     projectRef,
     publishableKey,
   });
-})();
 
-async function loginToSupabase() {
-  await execa("npx", ["supabase", "login"], { stdio: "inherit" });
+  // Deploy here rather than in the makefile, so it runs before the logout
+  await execa("npx", ["supabase", "functions", "deploy"], {
+    stdio: "inherit",
+  });
+
+  // The edge functions read the secret key named "default" for their admin operations
+  if (!hasDefaultSecretKey) {
+    console.warn(
+      `The project has no secret key named "default": the users, update_password, delete_note_attachments and postmark functions will fail until you create it at https://supabase.com/dashboard/project/${projectRef}/settings/api-keys`,
+    );
+  }
 }
 
 async function createProject({
@@ -239,6 +290,7 @@ async function setupDatabase({ databasePassword }) {
 
 async function fetchApiKeys({ projectRef }) {
   let publishableKey = "";
+  let hasDefaultSecretKey = false;
   try {
     const { stdout, exitCode } = await execa(
       "npx",
@@ -274,6 +326,9 @@ async function fetchApiKeys({ projectRef }) {
           (key) => key.type === "publishable",
         )?.api_key;
       }
+      hasDefaultSecretKey = jsonOutput.some(
+        (key) => key.type === "secret" && key.name === "default",
+      );
     }
   } catch (e) {
     console.error("Failed to fetch API keys");
@@ -281,12 +336,12 @@ async function fetchApiKeys({ projectRef }) {
     throw e;
   }
 
-  if (publishableKey === "") {
+  if (!publishableKey) {
     await sleep(1000);
     return fetchApiKeys({ projectRef });
   }
 
-  return { publishableKey };
+  return { publishableKey, hasDefaultSecretKey };
 }
 
 async function setupSupabaseSecrets({ projectRef, publishableKey }) {

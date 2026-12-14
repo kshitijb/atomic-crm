@@ -3,6 +3,7 @@ import { memoryStore, type AuthProvider } from "ra-core";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import cloneDeep from "lodash/cloneDeep";
+import { toast } from "sonner";
 import { Notification } from "@/components/admin/notification";
 import { createDataProvider } from "@/components/atomic-crm/providers/fakerest";
 import { DEFAULT_USER } from "@/components/atomic-crm/providers/fakerest/authProvider";
@@ -13,6 +14,7 @@ import type {
   Deal,
   Sale,
 } from "@/components/atomic-crm/types";
+import { DataImportProvider } from "@/components/atomic-crm/dataImport/DataImportProvider";
 import { CRM } from "@/components/atomic-crm/root/CRM";
 import { testI18nProvider } from "@/components/atomic-crm/providers/commons/i18nProvider";
 
@@ -111,12 +113,12 @@ export const buildContact = (overrides: Partial<Contact> = {}): Contact => ({
 export const buildDeal = (overrides: Partial<Deal> = {}): Deal => ({
   amount: 1000,
   archived_at: undefined,
-  category: "Other",
+  categories: ["other"],
   company_id: 1,
   contact_ids: [],
   created_at: "2025-01-01T09:00:00.000Z",
   description: "",
-  expected_closing_date: "2025-02-01T09:00:00.000Z",
+  expected_closing_date: "2025-02-01",
   id: 1,
   index: 0,
   name: "Acme deal",
@@ -125,6 +127,26 @@ export const buildDeal = (overrides: Partial<Deal> = {}): Deal => ({
   updated_at: "2025-01-01T09:00:00.000Z",
   ...overrides,
 });
+
+/**
+ * A deal whose nullable columns are all empty, as a deal inserted with plain SQL
+ * (e.g. by the MCP server) can be, although the Deal type says most are set.
+ */
+export const buildDealWithRequiredFieldsOnly = (
+  overrides: Partial<Deal> = {},
+): Deal =>
+  ({
+    ...buildDeal(),
+    amount: null,
+    categories: null,
+    company_id: null,
+    contact_ids: null,
+    description: null,
+    expected_closing_date: null,
+    index: null,
+    sales_id: null,
+    ...overrides,
+  }) as unknown as Deal;
 
 export const StoryWrapper = ({
   authProvider: authProviderOverrides,
@@ -159,6 +181,11 @@ export const StoryWrapper = ({
   useEffect(() => {
     // Clear localStorage on mount to prevent data pollution from previous story / test, since we persist react-query cache in localStorage.
     localStorage.clear();
+    // Sonner replays still-active toasts to every new <Toaster>, so dismiss ours on
+    // unmount or they reappear in the next story / test.
+    return () => {
+      toast.dismiss();
+    };
   }, []);
 
   return (
@@ -171,10 +198,10 @@ export const StoryWrapper = ({
         store={store}
         disableTelemetry
         layout={({ children }) => (
-          <>
+          <DataImportProvider>
             {children}
             <Notification />
-          </>
+          </DataImportProvider>
         )}
       />
     </MemoryRouter>

@@ -36,6 +36,7 @@ import {
 
 import ImageEditorField from "../misc/ImageEditorField";
 import type { CrmDataProvider } from "../providers/types";
+import { config } from "../root/config";
 import { getSalesErrorNotification } from "../sales/salesErrorNotification";
 import type { Sale, SalesFormData } from "../types";
 
@@ -236,7 +237,7 @@ const ProfileForm = ({
           </div>
         </CardContent>
       </Card>
-      {import.meta.env.VITE_INBOUND_EMAIL && (
+      {config.inboundEmail && (
         <Card>
           <CardContent>
             <div className="space-y-4 justify-between">
@@ -249,7 +250,7 @@ const ProfileForm = ({
                   field: "Cc:",
                 })}
               </p>
-              <CopyPaste value={import.meta.env.VITE_INBOUND_EMAIL} />
+              <CopyPaste value={config.inboundEmail} />
             </div>
           </CardContent>
         </Card>
@@ -267,9 +268,7 @@ const ProfileForm = ({
                 _: "Use this URL to connect your AI assistant to your CRM data via the Model Context Protocol (MCP).",
               })}
             </p>
-            <CopyPaste
-              value={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mcp`}
-            />
+            <CopyPaste value={`${config.supabaseUrl}/functions/v1/mcp`} />
           </div>
         </CardContent>
       </Card>
@@ -286,12 +285,21 @@ const LanguageSelector = () => {
     return null;
   }
 
+  const localeItems = locales.map(({ locale, name }) => ({
+    value: locale,
+    label: name,
+  }));
+
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
         {translate("crm.language")}
       </p>
-      <Select value={locale} onValueChange={setLocale}>
+      <Select
+        value={locale}
+        onValueChange={(value) => value && setLocale(value)}
+        items={localeItems}
+      >
         <SelectTrigger className="w-full">
           <SelectValue />
         </SelectTrigger>
@@ -382,20 +390,22 @@ const CopyPaste = ({ value }: { value: string }) => {
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            onClick={handleCopy}
-            variant="ghost"
-            className="normal-case justify-between w-full"
-          >
-            <span className="overflow-hidden text-ellipsis">{value}</span>
-            {copied ? (
-              <Check className="h-4 w-4 ml-2" />
-            ) : (
-              <Copy className="h-4 w-4 ml-2" />
-            )}
-          </Button>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              onClick={handleCopy}
+              variant="ghost"
+              className="normal-case justify-between w-full"
+            />
+          }
+        >
+          <span className="overflow-hidden text-ellipsis">{value}</span>
+          {copied ? (
+            <Check className="h-4 w-4 ml-2" />
+          ) : (
+            <Copy className="h-4 w-4 ml-2" />
+          )}
         </TooltipTrigger>
         <TooltipContent>
           <p>

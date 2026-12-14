@@ -47,7 +47,7 @@ start-app-e2e: ## start the app pointing to the e2e supabase instance
 stop-app-e2e:
 	kill $$(lsof -t -i:5175)
 
-start-app-e2e-ci: build-e2e ## start the app pointing to the e2e supabase instance in CI mode (no open, no watch)
+start-app-e2e-ci: config-e2e ## serve the built app (dist/, from `make build` or the CI artifact) pointing to the e2e supabase instance
 	npx serve -l 5175 -L -s dist &
 
 start: start-supabase start-app ## start the stack locally
@@ -68,6 +68,10 @@ start-supabase-e2e: ## start a separate supabase instance for e2e (fresh DB ever
 	cp -r supabase/migrations .supabase-e2e/supabase/migrations
 	cp -r supabase/schemas .supabase-e2e/supabase/schemas
 	cp -r supabase/functions .supabase-e2e/supabase/functions
+	# Edge functions reject JWTs whose issuer differs from SB_JWT_ISSUER. functions/.env sets it
+	# for the dev instance (port 54321), but e2e JWTs are issued by the e2e API (port 54341, see
+	# config.e2e.toml), so rewrite it to that port. Keep both ports in sync.
+	sed 's|^SB_JWT_ISSUER=.*|SB_JWT_ISSUER=http://127.0.0.1:54341/auth/v1|' supabase/functions/.env > .supabase-e2e/supabase/functions/.env
 	cp -r supabase/templates .supabase-e2e/supabase/templates
 	cp supabase/seed.sql .supabase-e2e/supabase/seed.sql
 	cp supabase/signing_keys.json .supabase-e2e/supabase/signing_keys.json
@@ -85,8 +89,13 @@ stop-e2e: stop-supabase-e2e stop-app-e2e ## stop the stack in e2e mode
 build: ## build the app
 	npm run build
 
-build-e2e: ## build the app in e2e mode (with the e2e supabase config)
-	@$(call run-silent,npm run build:e2e,build-e2e)
+build-config: ## write dist/config.js from the VITE_* environment variables, or from a file with ENV_FILE=<file>
+	node $(if $(ENV_FILE),--env-file=$(ENV_FILE)) scripts/renderRuntimeConfig.ts dist/config.js
+
+build-e2e: build config-e2e ## build the app and point it to the e2e supabase instance
+
+config-e2e: ## point the built app (dist/config.js) to the e2e supabase instance
+	node --env-file=.env.e2e scripts/renderRuntimeConfig.ts dist/config.js
 
 build-demo: ## build the app in demo mode
 	npm run build:demo
@@ -99,7 +108,6 @@ prod-deploy: build supabase-deploy
 
 supabase-remote-init:
 	npm run supabase:remote:init
-	$(MAKE) supabase-deploy
 
 supabase-deploy:
 	npx supabase db push
@@ -117,6 +125,9 @@ test-functions:
 
 test-e2e: start-e2e
 	npx playwright test --ui
+
+test-e2e-mobile: start-e2e ## start the stack and run the e2e tests on the mobile viewport only
+	npx playwright test --ui --project="Mobile Chrome"
 
 test-e2e-ci: start-e2e-ci
 	npx wait-on http-get://localhost:54341/auth/v1/health http-get://localhost:5175

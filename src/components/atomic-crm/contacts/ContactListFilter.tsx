@@ -5,7 +5,6 @@ import {
   useGetMany,
   useListContext,
   useTranslate,
-  type Identifier,
 } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +16,8 @@ import { ResponsiveFilters } from "../misc/ResponsiveFilters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ActiveFilterButton } from "../misc/ActiveFilterButton";
 import { AccountManagerFilter } from "../sales/AccountManagerInput";
+import { getTagStyle } from "../tags/getTagStyle";
+import { getTagFilterValue, getTagIds } from "../tags/tagFilterValue";
 import { TagPicker } from "../tags/TagPicker";
 import type { Tag as TagRecord } from "../types";
 import { Button } from "@/components/ui/button";
@@ -26,24 +27,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useState } from "react";
-
-export const getTagIds = (value: unknown): number[] => {
-  if (
-    typeof value !== "string" ||
-    !value.startsWith("{") ||
-    !value.endsWith("}")
-  ) {
-    return [];
-  }
-  return value
-    .slice(1, -1)
-    .split(",")
-    .filter(Boolean)
-    .map(Number)
-    .filter(Number.isFinite);
-};
-
-export const getTagFilterValue = (ids: Identifier[]) => `{${ids.join(",")}}`;
 
 const ContactTagFilter = ({ isMobile }: { isMobile: boolean }) => {
   const translate = useTranslate();
@@ -63,16 +46,18 @@ const ContactTagFilter = ({ isMobile }: { isMobile: boolean }) => {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant={selectedIds.length ? "secondary" : "ghost"}
-          size={isMobile ? "lg" : "sm"}
-          className="w-auto md:w-full justify-between h-10 md:h-8"
-        >
-          {translate("resources.contacts.filters.select_tags")}
-          {selectedIds.length ? ` (${selectedIds.length})` : null}
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant={selectedIds.length ? "secondary" : "ghost"}
+            size={isMobile ? "lg" : "sm"}
+            className="w-auto md:w-full justify-between h-10 md:h-8"
+          />
+        }
+      >
+        {translate("resources.contacts.filters.select_tags")}
+        {selectedIds.length ? ` (${selectedIds.length})` : null}
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -92,9 +77,12 @@ export const ContactListFilter = () => {
 
   return (
     <ResponsiveFilters
-      searchInput={{
-        placeholder: translate("resources.contacts.filters.search"),
-      }}
+      // on mobile, the header's global search replaces the name search
+      searchInput={
+        isMobile
+          ? undefined
+          : { placeholder: translate("resources.contacts.filters.search") }
+      }
     >
       <FilterCategory
         label="resources.contacts.fields.last_seen"
@@ -315,7 +303,7 @@ const ContactTagFilterSummary = ({ tags }: { tags: TagRecord[] }) => {
       <Badge
         variant="secondary"
         className="text-black text-sm md:text-xs font-normal"
-        style={{ backgroundColor: tag.color }}
+        style={getTagStyle(tag.color)}
       >
         {tag.name}
       </Badge>

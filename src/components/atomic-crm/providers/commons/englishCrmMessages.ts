@@ -31,7 +31,7 @@ export const englishCrmMessages = {
         title: "Import companies",
       },
       field_categories: {
-        contact: "Contact",
+        contact: "Contact details",
         additional_info: "Additional information",
         address: "Address",
         context: "Context",
@@ -114,6 +114,10 @@ export const englishCrmMessages = {
         new: "New Contact",
         show: "Show contact",
       },
+      autocomplete: {
+        create_item: "Create %{item}",
+        create_label: "Start typing to create a new contact",
+      },
       background: {
         last_activity_on: "Last activity on %{date}",
         added_on: "Added on %{date}",
@@ -148,6 +152,9 @@ export const englishCrmMessages = {
       list: {
         error_loading: "Error loading contacts",
       },
+      show: {
+        error_loading: "Error loading contact",
+      },
       bulk_tag: {
         action: "Tag",
         back: "Back to tags",
@@ -155,14 +162,18 @@ export const englishCrmMessages = {
         description:
           "Select one or more tags, then apply them to the selected contacts.",
         empty: "No tags yet. Create one to tag the selected contacts.",
-        error: "Failed to add tags to contacts",
+        error: "Failed to update tags on contacts",
         noop: "Selected contacts already have these tags",
+        removed:
+          "Tag removed from %{smart_count} contact |||| Tag removed from %{smart_count} contacts",
         success:
           "Tag added to %{smart_count} contact |||| Tag added to %{smart_count} contacts",
         title: "Add tags to contacts",
         apply: "Apply tags (%{count})",
         selection: "Selected tags",
         remove: "Remove %{name} from selection",
+        common: "Tags on all selected contacts",
+        remove_from_contacts: "Remove %{name} from selected contacts",
         success_multiple:
           "Tags added to %{smart_count} contact |||| Tags added to %{smart_count} contacts",
       },
@@ -221,7 +232,7 @@ export const englishCrmMessages = {
         description: "Description",
         company_id: "Company",
         contact_ids: "Contacts",
-        category: "Category",
+        categories: "Categories",
         amount: "Budget",
         expected_closing_date: "Expected closing date",
         stage: "Stage",
@@ -263,6 +274,7 @@ export const englishCrmMessages = {
         title: "Import deals",
       },
       invalid_date: "Invalid date",
+      no_closing_date: "No closing date",
     },
     notes: {
       name: "Note |||| Notes",
@@ -404,6 +416,7 @@ export const englishCrmMessages = {
         name_label: "Tag name",
         name_placeholder: "Enter tag name",
       },
+      empty: "No tags yet.",
     },
   },
   crm: {
@@ -486,24 +499,43 @@ export const englishCrmMessages = {
       csv_file: "CSV File",
       error:
         "Failed to import this file, please make sure you provided a valid CSV file.",
+      in_progress: "Import in progress…",
       progress:
         "Imported %{importCount} / %{rowCount} records, with %{errorCount} errors.",
       remaining_time: "Estimated remaining time:",
       resource: "Resource",
-      running: "The import is running, please do not close this tab.",
       sample_download: "Download CSV sample",
       sample_hint: "Here is a sample CSV file you can use as a template",
       start: "Start import",
       stop: "Stop import",
+      stopped:
+        "Import stopped. Imported %{importCount} records, with %{errorCount} errors",
       title: "Import data",
     },
     header: {
       import_data: "Import from JSON",
     },
+    search: {
+      title: "Search",
+      placeholder: "Search contacts, companies, deals, tasks and notes...",
+      hint: "Type at least %{min} characters to search",
+      recent_contacts: "Recently viewed",
+      empty: "No result found",
+      error: "Search is unavailable right now. Please try again.",
+      untitled_result: "(no title)",
+      show_more: "Show more",
+      groups: {
+        contacts: "Contacts",
+        companies: "Companies",
+        deals: "Deals",
+        tasks: "Tasks",
+        contact_notes: "Contact notes",
+        deal_notes: "Deal notes",
+      },
+    },
     image_editor: {
       change: "Change",
       drop_hint: "Drop a file to upload, or click to select it.",
-      editable_content: "Editable content",
       title: "Upload and resize image",
       update_image: "Update Image",
     },

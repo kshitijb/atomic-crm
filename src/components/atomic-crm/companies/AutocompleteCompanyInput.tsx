@@ -2,7 +2,7 @@ import { useCreate, useGetIdentity, useNotify } from "ra-core";
 import { AutocompleteInput } from "@/components/admin/autocomplete-input";
 import type { InputProps } from "ra-core";
 import { useIsMobile } from "@/hooks/use-mobile";
-import type { PopoverProps } from "@radix-ui/react-popover";
+import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
 export const AutocompleteCompanyInput = ({
   validate,
@@ -10,7 +10,7 @@ export const AutocompleteCompanyInput = ({
   modal,
   onChange,
 }: Pick<InputProps, "validate" | "label" | "onChange"> &
-  Pick<PopoverProps, "modal">) => {
+  Pick<PopoverPrimitive.Root.Props, "modal">) => {
   const [create] = useCreate();
   const { identity } = useGetIdentity();
   const notify = useNotify();

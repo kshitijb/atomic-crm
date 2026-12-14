@@ -124,7 +124,7 @@ it.each([1, 2])(
     }
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent("Could not load tags");
+      .toHaveTextContent("Could not load tags. Please try again.");
     if (failedPage === 2)
       expect(page.getByRole("option").all()).toHaveLength(25);
     fail = false;
@@ -144,8 +144,8 @@ it("keeps Add tag available on a contact with no assigned tags", async () => {
   );
   await screen;
   await page.getByRole("button", { name: "Add tag" }).click();
-  await expect.element(page.getByRole("combobox")).toHaveFocus();
-  await page.getByRole("combobox").fill("204");
+  await expect.element(page.getByRole("searchbox")).toHaveFocus();
+  await page.getByRole("searchbox").fill("204");
   await page.getByRole("checkbox", { name: "Tag 204", exact: true }).click();
   await page.getByRole("button", { name: "Apply tags (1)" }).click();
   await expect.poll(() => update.mock.calls.length).toBe(1);
@@ -154,7 +154,7 @@ it("keeps Add tag available on a contact with no assigned tags", async () => {
     expect.objectContaining({ id: 1, data: { tags: [204] } }),
   );
   await page.getByRole("button", { name: "Add tag" }).click();
-  await expect.element(page.getByRole("combobox")).toHaveValue("");
+  await expect.element(page.getByRole("searchbox")).toHaveValue("");
   await userEvent.keyboard("{Escape}");
   await expect
     .element(page.getByRole("button", { name: "Add tag" }))
@@ -171,7 +171,7 @@ it("creates, assigns, and unlinks a tag through the contact picker", async () =>
   );
   await screen;
   await page.getByRole("button", { name: "Add tag" }).click();
-  await page.getByRole("combobox").fill("New customer");
+  await page.getByRole("searchbox").fill("New customer");
   await expect.element(page.getByText("No matching tags")).toBeVisible();
   await page.getByRole("button", { name: "Create new tag" }).click();
   await page.getByRole("textbox", { name: "Tag name" }).fill("New customer");

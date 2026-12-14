@@ -12,6 +12,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import type { Tag } from "../types";
+import { getTagStyle } from "./getTagStyle";
 import { useTags } from "./useTags";
 
 type TagPickerProps = {
@@ -79,7 +80,7 @@ export function TagPicker({
               <Badge
                 variant="secondary"
                 className="text-sm font-normal text-black whitespace-normal break-words"
-                style={{ backgroundColor: tag.color }}
+                style={getTagStyle(tag.color)}
               >
                 {tag.name}
               </Badge>
@@ -94,7 +95,7 @@ export function TagPicker({
               <Badge
                 variant="secondary"
                 className="text-sm font-normal text-black whitespace-normal break-words"
-                style={{ backgroundColor: tag.color }}
+                style={getTagStyle(tag.color)}
               >
                 {tag.name}
               </Badge>

@@ -17,7 +17,10 @@ import type {
   DealNote,
   Sale,
   SalesFormData,
+  SearchResourceName,
+  SearchResult,
   SignUpData,
+  Tag,
   Task,
 } from "../../types";
 import { normalizeContactCompanyAffiliations } from "../../contacts/contactModel";
@@ -27,6 +30,7 @@ import { getCompanyAvatar } from "../commons/getCompanyAvatar";
 import { getContactAvatar } from "../commons/getContactAvatar";
 import { mergeContacts } from "../commons/mergeContacts";
 import { mergeCompanies } from "../commons/mergeCompanies";
+import { getSearchResults } from "./search";
 import type { CrmDataProvider } from "../types";
 import {
   authProvider as defaultAuthProvider,
@@ -42,6 +46,7 @@ const TASK_DONE_NOT_CHANGED = "TASK_DONE_NOT_CHANGED";
 
 const processCompanyLogo = async (params: any) => {
   let logo = params.data.logo;
+  if (params.data.logo === undefined) return params;
 
   if (typeof logo !== "object" || logo === null || !logo.src) {
     logo = await getCompanyAvatar(params.data);
@@ -71,6 +76,11 @@ async function processContactAvatar(
   params: CreateParams<Contact> | UpdateParams<Contact>,
 ): Promise<CreateParams<Contact> | UpdateParams<Contact>> {
   const { data } = params;
+  if (data.avatar?.rawFile instanceof File) {
+    // A picture the user just picked: its src is already a data URL
+    const { src, title } = data.avatar;
+    return { ...params, data: { ...data, avatar: { src, title } } };
+  }
   if (data.avatar?.src || !data.email_jsonb || !data.email_jsonb.length) {
     return params;
   }
@@ -148,8 +158,14 @@ export const createDataProvider = ({
   authProvider,
   silent = false,
 }: CreateFakeRestDataProviderOptions = {}): CrmDataProvider => {
-  const baseDataProvider = fakeRestDataProvider(db, !silent, latency);
+  const baseDataProvider = fakeRestDataProvider(
+    { ...db, contact_companies: db.contact_companies ?? [] },
+    !silent,
+    latency,
+  );
   let taskUpdateType = TASK_DONE_NOT_CHANGED;
+  let companiesToUpdate:
+    { increment?: Identifier; decrement?: Identifier } | undefined = undefined;
   const getIdentity = async () =>
     authProvider?.getIdentity?.() ?? defaultAuthProvider.getIdentity?.();
 
@@ -282,6 +298,19 @@ export const createDataProvider = ({
         ),
       );
       return result;
+    },
+    async getMany(resource: string, params: any) {
+      if (resource === "tags" || resource === "contacts") {
+        // like PostgREST, ignore unknown ids (a deleted tag may still be in cached contacts,
+        // a deleted contact in the recently viewed contacts)
+        const { data } = await baseDataProvider.getList(resource, {
+          filter: { id_eq_any: params.ids },
+          pagination: { page: 1, perPage: params.ids.length },
+          sort: { field: "id", order: "ASC" },
+        });
+        return { data };
+      }
+      return baseDataProvider.getMany(resource, params);
     },
     async getList(resource: string, params: any) {
       if (resource === "activity_log") {
@@ -421,6 +450,18 @@ export const createDataProvider = ({
       });
 
       return true;
+    },
+    globalSearch: async (
+      query: string,
+      resources: readonly SearchResourceName[],
+      maxResults: number,
+    ): Promise<SearchResult[]> => {
+      return getSearchResults(
+        withSupabaseFilterAdapter(baseDataProvider),
+        query,
+        resources,
+        maxResults,
+      );
     },
     mergeContacts: async (sourceId: Identifier, targetId: Identifier) => {
       return mergeContacts(sourceId, targetId, baseDataProvider);
@@ -583,7 +624,34 @@ export const createDataProvider = ({
         },
         beforeUpdate: async (params) => {
           const newParams = await processContactAvatar(params);
+          if (params.data.company_id != params.previousData.company_id) {
+            companiesToUpdate = {};
+            if (params.data.company_id != null) {
+              companiesToUpdate.increment = params.data.company_id;
+            }
+            if (params.previousData.company_id != null) {
+              companiesToUpdate.decrement = params.previousData.company_id;
+            }
+          }
+
           return fetchAndUpdateCompanyData(newParams, dataProvider);
+        },
+        afterUpdate: async (result) => {
+          if (companiesToUpdate != null) {
+            if (companiesToUpdate.increment) {
+              await updateCompany(companiesToUpdate.increment, (company) => ({
+                nb_contacts: (company.nb_contacts ?? 0) + 1,
+              }));
+            }
+            if (companiesToUpdate.decrement) {
+              await updateCompany(companiesToUpdate.decrement, (company) => ({
+                nb_contacts: (company.nb_contacts ?? 0) - 1,
+              }));
+            }
+            companiesToUpdate = undefined;
+          }
+
+          return result;
         },
         afterDelete: async (result) => {
           if (result.data.company_id != null) {
@@ -597,6 +665,10 @@ export const createDataProvider = ({
       } satisfies ResourceCallbacks<Contact>,
       {
         resource: "tasks",
+        beforeCreate: async (params) => ({
+          ...params,
+          data: { ...params.data, created_at: new Date().toISOString() },
+        }),
         afterCreate: async (result, dataProvider) => {
           // update the task count in the related contact
           const { contact_id } = result.data;
@@ -646,6 +718,10 @@ export const createDataProvider = ({
         afterDelete: async (result, dataProvider) => {
           // update the task count in the related contact
           const { contact_id } = result.data;
+          if (result.data.done_date) {
+            // if the task is done, we don't need to update the contact's nb of active tasks
+            return result;
+          }
           const { data: contact } = await dataProvider.getOne("contacts", {
             id: contact_id,
           });
@@ -728,6 +804,31 @@ export const createDataProvider = ({
           return result;
         },
       } satisfies ResourceCallbacks<Deal>,
+      {
+        resource: "tags",
+        afterDelete: async (result, dataProvider) => {
+          // remove the deleted tag from all contacts, like the on_tag_deleted DB trigger
+          const tagId = result.data.id;
+          const { data: contacts } = await dataProvider.getList<Contact>(
+            "contacts",
+            {
+              filter: { "tags@cs": `{${tagId}}` },
+              pagination: { page: 1, perPage: 10_000 },
+              sort: { field: "id", order: "ASC" },
+            },
+          );
+          await Promise.all(
+            contacts.map((contact) =>
+              dataProvider.update("contacts", {
+                id: contact.id,
+                data: { tags: contact.tags.filter((id) => id !== tagId) },
+                previousData: contact,
+              }),
+            ),
+          );
+          return result;
+        },
+      } satisfies ResourceCallbacks<Tag>,
       {
         resource: "contact_notes",
         beforeSave: async (params) => preserveAttachmentMimeType(params),

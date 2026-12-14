@@ -99,6 +99,20 @@ export const cleanupContactForCreate = (data: Contact) => {
 
 export const cleanupContactForEdit = cleanContactArrayFields;
 
+export const validateCompanyAffiliations = (
+  value?: Contact["company_affiliations"],
+) => {
+  if (!value) return undefined;
+  return value.some(
+    (affiliation) =>
+      affiliation.start_date &&
+      affiliation.end_date &&
+      affiliation.start_date > affiliation.end_date,
+  )
+    ? "resources.contacts.validation.company_date_order"
+    : undefined;
+};
+
 type TranslateFn = (key: string, options?: { [key: string]: any }) => string;
 
 export const contactGenderDefaultLabels: Record<string, string> = {
