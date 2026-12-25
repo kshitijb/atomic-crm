@@ -238,12 +238,14 @@ export const AutocompleteInput = (
                     aria-expanded={open}
                     aria-label={accessibleName}
                     aria-labelledby={hasLabel ? uniqueId : undefined}
-                    className={cn(
-                      "w-full justify-between h-auto py-1.75 font-normal",
-                      isClearable && "pr-9",
-                    )}
+                    className="w-full justify-between h-auto py-1.75 font-normal"
                   >
-                    <div className="min-w-0 flex flex-1 items-center gap-2 overflow-hidden text-left">
+                    <div
+                      className={cn(
+                        "min-w-0 flex flex-1 items-center gap-2 overflow-hidden text-left",
+                        isClearable && "pr-6",
+                      )}
+                    >
                       {selectedChoice ? (
                         getInputText(selectedChoice)
                       ) : (
@@ -267,6 +269,12 @@ export const AutocompleteInput = (
               <CommandInput
                 placeholder="Search..."
                 value={filterValue}
+                onKeyDown={(event) => {
+                  // Let Home and End move the caret instead of the selection
+                  if (event.key === "Home" || event.key === "End") {
+                    event.stopPropagation();
+                  }
+                }}
                 onValueChange={(filter) => {
                   setFilterValue(filter);
                   requestAnimationFrame(() => {

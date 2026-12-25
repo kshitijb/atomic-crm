@@ -163,7 +163,8 @@ export const AddressInfo = ({ record }: { record: Company }) => {
     !record.address &&
     !record.city &&
     !record.zipcode &&
-    !record.state_abbr
+    !record.state_abbr &&
+    !record.country
   ) {
     return null;
   }

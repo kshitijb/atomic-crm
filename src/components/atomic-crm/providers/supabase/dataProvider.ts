@@ -22,7 +22,7 @@ import type {
 } from "../../types";
 import { normalizeContactCompanyAffiliations } from "../../contacts/contactModel";
 import type { ConfigurationContextValue } from "../../root/ConfigurationContext";
-import { ATTACHMENTS_BUCKET } from "../commons/attachments";
+import { ATTACHMENTS_BUCKET, getSafeContentType } from "../commons/attachments";
 import { config } from "../../root/config";
 import { getIsInitialized } from "./authProvider";
 import { searchDealCategories } from "./searchDealCategories";
@@ -604,6 +604,11 @@ const uploadToBucket = async (fi: RAFile) => {
     return fi;
   }
 
+  // Never let the uploaded file pick the type it is served with (e.g. an SVG
+  // running a script): the bucket rejects every type a browser can run.
+  // supabase-js uploads a Blob with its own type and ignores the contentType
+  // option, so the content is wrapped in a Blob of the safe type.
+  const contentType = getSafeContentType(dataContent.type || fi.rawFile?.type);
   const file = fi.rawFile;
   const fileParts = file.name.split(".");
   const fileExt = fileParts.length > 1 ? `.${file.name.split(".").pop()}` : "";
@@ -611,7 +616,7 @@ const uploadToBucket = async (fi: RAFile) => {
   const filePath = `${fileName}`;
   const { error: uploadError } = await getSupabaseClient()
     .storage.from(ATTACHMENTS_BUCKET)
-    .upload(filePath, dataContent);
+    .upload(filePath, new Blob([dataContent], { type: contentType }));
 
   if (uploadError) {
     console.error("uploadError", uploadError);
@@ -626,8 +631,7 @@ const uploadToBucket = async (fi: RAFile) => {
   fi.src = data.publicUrl;
 
   // save MIME type
-  const mimeType = file.type;
-  fi.type = mimeType;
+  fi.type = contentType;
 
   return fi;
 };
