@@ -16,6 +16,9 @@ alter table public.tasks enable row level security;
 alter table public.configuration enable row level security;
 alter table public.favicons_excluded_domains enable row level security;
 alter table public.user_invitations enable row level security;
+-- No policy: only the Google sync (service_role or postgres) uses these
+alter table public.gsync_state enable row level security;
+alter table public.gsync_contact_map enable row level security;
 
 -- Companies
 create policy "Enable read access for authenticated users" on public.companies for select to authenticated using (true);

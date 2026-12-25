@@ -83,3 +83,8 @@ create or replace trigger on_auth_user_created
 create or replace trigger on_auth_user_updated
     after update on auth.users
     for each row execute function public.handle_update_user();
+
+-- Change detection for the Google Contacts sync
+create or replace trigger trg_contacts_updated_at
+    before update on public.contacts
+    for each row execute function public.set_contacts_updated_at();

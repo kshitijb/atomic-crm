@@ -63,7 +63,13 @@ create table public.contacts (
     sales_id bigint,
     linkedin_url text,
     email_jsonb jsonb,
-    phone_jsonb jsonb
+    phone_jsonb jsonb,
+    updated_at timestamp with time zone not null default now(),
+    address text,
+    zipcode text,
+    city text,
+    state_abbr text,
+    country text
 );
 
 create table public.contact_companies (
@@ -228,3 +234,27 @@ create index contact_companies_contact_id_idx on public.contact_companies using 
 create index contact_companies_company_id_idx on public.contact_companies using btree (company_id);
 create index deal_notes_deal_id_idx on public.deal_notes using btree (deal_id);
 create index deals_company_id_idx on public.deals using btree (company_id);
+
+--
+-- Google Contacts sync (used by the external n8n workflow)
+--
+
+create table public.gsync_state (
+    id boolean primary key default true,
+    google_sync_token text,
+    last_crm_sync timestamp with time zone not null default '1970-01-01',
+    updated_at timestamp with time zone not null default now(),
+    constraint gsync_state_singleton check (id)
+);
+
+create table public.gsync_contact_map (
+    crm_contact_id bigint primary key references public.contacts(id) on delete cascade,
+    google_resource_name text unique,
+    google_etag text,
+    last_synced_crm_updated_at timestamp with time zone,
+    content_hash text,
+    created_at timestamp with time zone not null default now(),
+    updated_at timestamp with time zone not null default now()
+);
+
+create index idx_gsync_map_resource on public.gsync_contact_map using btree (google_resource_name);
